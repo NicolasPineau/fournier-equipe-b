@@ -12,8 +12,9 @@ export const PAUSE_MS = 300;
  * `afficher(resultats, texte)` est appelé avec la liste des boutiques
  * trouvées, ou avec `null` quand le champ est vidé.
  * `signalerErreur(erreur)` est appelé si la recherche échoue.
+ * `rechercher(texte, { signal })` remplace, si besoin, l'appel au moteur.
  */
-export function brancherRecherche(champ, { afficher, signalerErreur = () => {} }) {
+export function brancherRecherche(champ, { afficher, signalerErreur = () => {}, rechercher = rechercherBoutiques }) {
   let minuterie = null;
   let enCours = null;
   let derniereSaisie = '';
@@ -30,7 +31,7 @@ export function brancherRecherche(champ, { afficher, signalerErreur = () => {} }
     const controleur = new AbortController();
     enCours = controleur;
     try {
-      const resultats = await rechercherBoutiques(texte, { signal: controleur.signal });
+      const resultats = await rechercher(texte, { signal: controleur.signal });
       // Seule la réponse à la dernière saisie est affichée.
       if (controleur === enCours && texte === derniereSaisie) afficher(resultats, texte);
     } catch (erreur) {
