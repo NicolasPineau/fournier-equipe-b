@@ -3,6 +3,7 @@
 import { ENV, API_URL } from './config.js';
 import { echapper } from './format.js';
 import { boutiqueCourante } from './boutique-courante.js';
+import { installerPhotosDeSecours } from './carte-produit.js';
 
 const PAGES = [
   { href: 'index.html', libelle: 'Accueil', cle: 'accueil' },
@@ -24,7 +25,8 @@ function entete(pageActive) {
   }).join('');
 
   const boutiqueChoisie = b
-    ? `<a href="${lienCarte()}" class="shop-pill" title="Votre boutique"><span aria-hidden="true">📍</span> <span class="shop-pill-nom">${echapper(b.nom)}</span></a>`
+    ? `<a href="${lienCarte()}" class="shop-pill" title="Votre boutique"><span aria-hidden="true">📍</span> <span class="shop-pill-nom">${echapper(b.nom)}</span></a>
+       <a href="boutiques.html" class="lien-changer">Changer de boutique</a>`
     : `<a href="boutiques.html" class="btn btn-berry btn-sm">Choisir ma boutique</a>`;
 
   return `
@@ -154,6 +156,7 @@ export function installerCadre(pageActive) {
   window.gtag?.('set', { transport_url: `${API_URL}/collecte` });
   document.getElementById('entete').outerHTML = entete(pageActive);
   document.getElementById('pied').outerHTML = pied();
+  installerPhotosDeSecours();
   navigationMobile();
   navigationAuDefilement();
   animerApparitions();

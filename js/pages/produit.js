@@ -24,7 +24,7 @@ function afficher(p) {
   fiche.innerHTML = `
     <div class="fiche">
       <div class="fiche-media">
-        <img src="${photoProduit(p)}" width="900" height="675" alt="${echapper(p.nom)}">
+        <img src="${photoProduit(p)}" width="900" height="675" alt="${echapper(p.nom)}" data-photo-produit>
         ${p.nouveau ? '<span class="pc-badge">Nouveau</span>' : ''}
       </div>
       <div class="fiche-infos">
