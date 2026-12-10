@@ -3,6 +3,7 @@
 
 import { API_URL } from './config.js';
 import { enCache, DUREES } from './cache.js';
+import { jeton } from './session.js';
 
 export class ErreurApi extends Error {
   constructor(statut, code, message) {
@@ -16,6 +17,8 @@ export class ErreurApi extends Error {
 async function requete(chemin, { methode = 'GET', corps, signal } = {}) {
   const entetes = { Accept: 'application/json' };
   if (corps !== undefined) entetes['Content-Type'] = 'application/json';
+  const j = jeton();
+  if (j) entetes.Authorization = `Bearer ${j}`;
 
   let reponse;
   try {
@@ -84,4 +87,38 @@ export async function produits(idBoutique) {
 
 export function produit(id) {
   return requete(`/produits/${enc(id)}`);
+}
+
+/** Heure locale de la boutique et décalage par rapport au TGS (jamais mis en cache). */
+export function horloge(idBoutique) {
+  return requete(`/boutiques/${enc(idBoutique)}/horloge`);
+}
+
+// --- Comptes -------------------------------------------------------------
+
+export function creerCompte({ email, motDePasse, prenom }) {
+  return requete('/comptes', { methode: 'POST', corps: { email, mot_de_passe: motDePasse, prenom } });
+}
+
+/** { jeton, compte } */
+export function connexion({ email, motDePasse }) {
+  return requete('/connexion', { methode: 'POST', corps: { email, mot_de_passe: motDePasse } });
+}
+
+/** Compte connecté et ses commandes : { compte, commandes }. */
+export function moi() {
+  return requete('/moi');
+}
+
+// --- Commande ------------------------------------------------------------
+
+/** { valide, remise_pourcent, message } */
+export function verifierPromo(code, email) {
+  const corps = { code };
+  if (email) corps.email = email;
+  return requete('/promo/verifier', { methode: 'POST', corps });
+}
+
+export function passerCommande(commande) {
+  return requete('/commandes', { methode: 'POST', corps: commande });
 }
