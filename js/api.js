@@ -2,8 +2,6 @@
 // Toutes les données affichées par le site passent par ce module.
 
 import { API_URL } from './config.js';
-import { enCache, DUREES } from './cache.js';
-import { jeton } from './session.js';
 
 export class ErreurApi extends Error {
   constructor(statut, code, message) {
@@ -14,11 +12,9 @@ export class ErreurApi extends Error {
   }
 }
 
-async function requete(chemin, { methode = 'GET', corps, signal } = {}) {
+async function requete(chemin, { methode = 'GET', corps } = {}) {
   const entetes = { Accept: 'application/json' };
   if (corps !== undefined) entetes['Content-Type'] = 'application/json';
-  const j = jeton();
-  if (j) entetes.Authorization = `Bearer ${j}`;
 
   let reponse;
   try {
@@ -26,10 +22,8 @@ async function requete(chemin, { methode = 'GET', corps, signal } = {}) {
       method: methode,
       headers: entetes,
       body: corps === undefined ? undefined : JSON.stringify(corps),
-      signal,
     });
-  } catch (erreur) {
-    if (erreur?.name === 'AbortError') throw erreur;
+  } catch {
     throw new ErreurApi(0, 'reseau', 'Impossible de joindre le service. Vérifiez votre connexion et réessayez.');
   }
 
@@ -48,7 +42,6 @@ const enc = encodeURIComponent;
 
 // --- Configuration -------------------------------------------------------
 
-/** Fonctionnalités ouvertes : { sprint, commande_sans_compte }. */
 export function config() {
   return requete('/config');
 }
@@ -66,65 +59,21 @@ export function boutiques({ monde, page = 1 } = {}) {
   return requete(`/boutiques?${params}`);
 }
 
-/** Fiche d'une boutique (horaires et fermetures compris), gardée 2 minutes. */
 export function boutique(id) {
-  return enCache(`boutique:${id}`, DUREES.boutique, () => requete(`/boutiques/${enc(id)}`));
+  return requete(`/boutiques/${enc(id)}`);
 }
 
-/** Recherche de boutiques. `signal` permet d'annuler une recherche devenue inutile. */
-export async function rechercherBoutiques(texte, { signal } = {}) {
-  return (await requete(`/search?q=${enc(texte)}`, { signal })).resultats;
+export async function rechercherBoutiques(texte) {
+  return (await requete(`/search?q=${enc(texte)}`)).resultats;
 }
 
 // --- Produits ------------------------------------------------------------
 
 /** Carte de la boutique, ou catalogue complet sans boutique. */
 export async function produits(idBoutique) {
-  if (!idBoutique) return (await requete('/produits')).produits;
-  const reponse = await enCache(`carte:${idBoutique}`, DUREES.carte,
-    () => requete(`/produits?boutique=${enc(idBoutique)}`));
-  return reponse.produits;
+  return (await requete(idBoutique ? `/produits?boutique=${enc(idBoutique)}` : '/produits')).produits;
 }
 
 export function produit(id) {
   return requete(`/produits/${enc(id)}`);
-}
-
-/** Heure locale de la boutique et décalage par rapport au TGS (jamais mis en cache). */
-export function horloge(idBoutique) {
-  return requete(`/boutiques/${enc(idBoutique)}/horloge`);
-}
-
-// --- Comptes -------------------------------------------------------------
-
-export function creerCompte({ email, motDePasse, prenom }) {
-  return requete('/comptes', { methode: 'POST', corps: { email, mot_de_passe: motDePasse, prenom } });
-}
-
-/** { jeton, compte } */
-export function connexion({ email, motDePasse }) {
-  return requete('/connexion', { methode: 'POST', corps: { email, mot_de_passe: motDePasse } });
-}
-
-/** Compte connecté et ses commandes : { compte, commandes }. */
-export function moi() {
-  return requete('/moi');
-}
-
-// --- Commande ------------------------------------------------------------
-
-/** { valide, remise_pourcent, message } */
-export function verifierPromo(code, email) {
-  const corps = { code };
-  if (email) corps.email = email;
-  return requete('/promo/verifier', { methode: 'POST', corps });
-}
-
-/** Commandes à préparer dans une boutique (lignes et heures de retrait). */
-export async function commandesBoutique(idBoutique) {
-  return (await requete(`/atelier/commandes?boutique=${enc(idBoutique)}`)).commandes;
-}
-
-export function passerCommande(commande) {
-  return requete('/commandes', { methode: 'POST', corps: commande });
 }

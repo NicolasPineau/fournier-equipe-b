@@ -18,7 +18,6 @@ function ligne(b) {
       <a class="suggestion" href="boutique.html?id=${encodeURIComponent(b.id)}" data-id="${echapper(b.id)}">
         <span class="suggestion-nom">${echapper(b.nom)}</span>
         <span class="suggestion-lieu">${echapper(b.ville)} · ${echapper(monde)}</span>
-        <span class="suggestion-adresse">${echapper(b.adresse)}</span>
       </a>
     </li>`;
 }
@@ -43,15 +42,18 @@ export function installerRechercheBoutique(formulaire) {
     derniers = resultats;
     panneau.innerHTML = resultats.length
       ? `<ul role="listbox" aria-label="Boutiques trouvées">${resultats.map(ligne).join('')}</ul>`
-      : '<p class="suggestions-vide">Aucune boutique ne correspond à votre recherche. Essayez avec le nom d\'une ville ou d\'un monde.</p>';
+      : `<p class="suggestions-vide">Aucune boutique ne correspond à « ${echapper(texte)} ».</p>`;
     panneau.hidden = false;
     champ.setAttribute('aria-expanded', 'true');
   }
 
+  champ.addEventListener('input', () => {
+    const terme = champ.value.trim();
+    if (terme) window.gtag?.('event', 'search', { search_term: terme });
+  });
+
   brancherRecherche(champ, {
     afficher,
-    // Seul le terme réellement recherché est mesuré, une fois la saisie posée.
-    signalerRecherche: (terme) => window.gtag?.('event', 'search', { search_term: terme }),
     signalerErreur: (erreur) => {
       panneau.innerHTML = `<p class="suggestions-vide">${echapper(erreur.message)}</p>`;
       panneau.hidden = false;
