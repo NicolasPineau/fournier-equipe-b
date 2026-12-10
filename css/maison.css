@@ -235,3 +235,15 @@
 }
 .encart-buche strong { font-family: var(--ff-display); font-size: 1.35rem; font-weight: 500; }
 .encart-buche p { margin: .2rem 0 0; color: var(--butter); font-size: .92rem; }
+
+/* ---------- Sprint 4 : message personnalisé, mes commandes ---------- */
+.fiche-personnalisable { font-weight: 600; color: var(--berry); margin-bottom: 1rem; }
+.champ-message { margin-bottom: 1rem; }
+.compteur-message { font-size: .8rem; color: var(--ink-soft); margin: .3rem 0 0; }
+.ligne-message { grid-column: 1 / -1; }
+.recap-message { display: block; font-size: .86rem; font-style: italic; color: var(--ink-soft); word-break: break-word; }
+.liste-commandes { max-width: 820px; margin: 0 auto; }
+.commande-client { background: var(--sugar); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(1.2rem, 3vw, 1.8rem); box-shadow: var(--shadow-sm); margin-bottom: 1.2rem; }
+.commande-entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.commande-entete h2 { font-size: 1.3rem; margin: 0; }
+.confirmation-lignes { text-align: left; max-width: 460px; margin: 0 auto 1rem; }

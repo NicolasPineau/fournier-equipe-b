@@ -32,6 +32,7 @@ function entete(pageActive) {
   const compte = compteConnecte();
   const n = nombreArticles(panier());
   const liensClient = `
+    ${compte ? `<a href="mes-commandes.html" class="lien-compte${pageActive === 'mes-commandes' ? ' active' : ''}">Mes commandes</a>` : ''}
     <a href="compte.html" class="lien-compte${pageActive === 'compte' ? ' active' : ''}">${compte ? echapper(compte.prenom) : 'Me connecter'}</a>
     <a href="panier.html" class="bag-pill" aria-label="Mon panier, ${n} article${n > 1 ? 's' : ''}">
       <span aria-hidden="true">🧺</span> Panier <span class="bag-count">${n}</span>
