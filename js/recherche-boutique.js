@@ -48,13 +48,10 @@ export function installerRechercheBoutique(formulaire) {
     champ.setAttribute('aria-expanded', 'true');
   }
 
-  champ.addEventListener('input', () => {
-    const terme = champ.value.trim();
-    if (terme) window.gtag?.('event', 'search', { search_term: terme });
-  });
-
   brancherRecherche(champ, {
     afficher,
+    // Seul le terme réellement recherché est mesuré, une fois la saisie posée.
+    signalerRecherche: (terme) => window.gtag?.('event', 'search', { search_term: terme }),
     signalerErreur: (erreur) => {
       panneau.innerHTML = `<p class="suggestions-vide">${echapper(erreur.message)}</p>`;
       panneau.hidden = false;
