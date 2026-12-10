@@ -5,7 +5,9 @@ import { boutiqueCourante, choisirBoutique } from '../boutique-courante.js';
 import { panier, panierAilleurs, viderPanier } from '../panier.js';
 import { listeHoraires } from '../horaires.js';
 import { carteProduit } from '../carte-produit.js';
+import { installerEncartBuche } from '../encart-buche.js';
 import { photoBoutique } from '../photo-boutique.js';
+import { definirDescription, donneesStructurees, schemaBoutique } from '../seo.js';
 import { gabaritRecherche, installerRechercheBoutique, memoriserMondes } from '../recherche-boutique.js';
 
 // Sans boutique choisie, la page présente le catalogue complet.
@@ -19,6 +21,8 @@ let carte = [];
 
 function afficherEntete(b, nomMonde) {
   document.title = `${b.nom} — Maison Fournier`;
+  definirDescription(`Boutique Maison Fournier ${b.nom}, ${b.adresse}, ${b.ville} (${nomMonde}) : horaires d'ouverture et carte du moment, commande en ligne et retrait en boutique.`);
+  donneesStructurees(schemaBoutique(b, nomMonde, window.location.href));
   document.getElementById('fil-boutique').textContent = b.nom;
   entete.innerHTML = `
     <div class="shop-head">
@@ -71,6 +75,7 @@ async function demarrer() {
     }
     choisirBoutique(b);
     installerCadre('carte');
+    installerEncartBuche(document.getElementById('encart-buche'));
     afficherEntete(b, listeMondes.find((m) => m.id === b.monde)?.nom ?? b.monde);
   } catch (erreur) {
     installerCadre('carte');

@@ -11,6 +11,8 @@ const MINUTE = 60_000;
 const JOUR = 24 * 60 * MINUTE;
 export const PAS_MINUTES = 30;
 export const DELAI_MINIMUM_MINUTES = 120;
+// Gâteaux entiers et bûches sont montés la veille.
+export const DELAI_GATEAUX_MINUTES = 24 * 60;
 
 const deux = (n) => String(n).padStart(2, '0');
 
@@ -36,9 +38,19 @@ export function fermeLe(boutique, date) {
   return (boutique.fermetures ?? []).includes(date);
 }
 
-/** Délai minimum entre la commande et le retrait, en minutes. */
-export function delaiMinimum() {
-  return DELAI_MINIMUM_MINUTES;
+/**
+ * Délai minimum entre la commande et le retrait, en minutes : 2 h pour les
+ * pains, viennoiseries et pâtisseries individuelles, 24 h dès que la commande
+ * contient un gâteau entier ou une bûche (le plus long l'emporte).
+ */
+export function delaiMinimum(lignes = []) {
+  return lignes.some((l) => l.personnalisable) ? DELAI_GATEAUX_MINUTES : DELAI_MINIMUM_MINUTES;
+}
+
+/** Précommandes de fêtes : jusqu'à 7 jours à l'avance, au plus tard le 24/12. */
+export const PRECOMMANDE_JOURS = 7;
+export function dateLimitePrecommande(horloge) {
+  return `${horloge.tgs.slice(0, 4)}-12-24`;
 }
 
 /**
