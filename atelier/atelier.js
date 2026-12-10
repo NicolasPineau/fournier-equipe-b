@@ -6,7 +6,7 @@
  * regroupees par creneau de retrait.
  *
  * Adresse de la page :
- *   index.html?equipe=a&env=prod&boutique=lyon-croix-rousse
+ *   index.html?equipe=b&env=prod&boutique=lyon-croix-rousse
  */
 
 // Adresse de base de l'API (sans "/" a la fin)

@@ -19,7 +19,7 @@ En local, l'écran ne contacte aucun serveur : il lit le fichier `commandes-exem
 L'écran appelle l'API de Maison Fournier. L'équipe, l'environnement et la boutique se passent dans l'adresse de la page :
 
 ```
-index.html?equipe=a&env=prod&boutique=lyon-croix-rousse
+index.html?equipe=b&env=prod&boutique=lyon-croix-rousse
 ```
 
 La liste se met à jour toute seule toutes les 30 secondes.
