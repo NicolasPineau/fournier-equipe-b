@@ -4,14 +4,8 @@
 import { JOURS, heure } from './format.js';
 
 /** Précise dans quelle heure sont exprimés les horaires de la boutique. */
-export function libelleHeure(boutique) {
-  switch (boutique?.fuseau) {
-    case 'martien': return 'heure de Mars';
-    case 'jovien': return 'heure de colonie jovienne';
-    case 'saturnien': return 'heure de colonie saturnienne';
-    case 'UTC': return 'heure TGS';
-    default: return 'heure locale';
-  }
+export function libelleHeure() {
+  return 'heure locale';
 }
 
 export function listeHoraires(boutique) {

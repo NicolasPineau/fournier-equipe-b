@@ -2,12 +2,9 @@ import { installerCadre, animerApparitions, blocErreur } from '../cadre.js';
 import { boutique as chargerBoutique, mondes, produits } from '../api.js';
 import { echapper, parametre, CATEGORIES } from '../format.js';
 import { boutiqueCourante, choisirBoutique } from '../boutique-courante.js';
-import { panier, panierAilleurs, viderPanier } from '../panier.js';
 import { listeHoraires } from '../horaires.js';
 import { carteProduit } from '../carte-produit.js';
-import { installerEncartBuche } from '../encart-buche.js';
 import { photoBoutique } from '../photo-boutique.js';
-import { definirDescription, donneesStructurees, schemaBoutique } from '../seo.js';
 import { gabaritRecherche, installerRechercheBoutique, memoriserMondes } from '../recherche-boutique.js';
 
 // Sans boutique choisie, la page présente le catalogue complet.
@@ -21,8 +18,6 @@ let carte = [];
 
 function afficherEntete(b, nomMonde) {
   document.title = `${b.nom} — Maison Fournier`;
-  definirDescription(`Boutique Maison Fournier ${b.nom}, ${b.adresse}, ${b.ville} (${nomMonde}) : horaires d'ouverture et carte du moment, commande en ligne et retrait en boutique.`);
-  donneesStructurees(schemaBoutique(b, nomMonde, window.location.href));
   document.getElementById('fil-boutique').textContent = b.nom;
   entete.innerHTML = `
     <div class="shop-head">
@@ -66,16 +61,8 @@ onglets.addEventListener('click', (e) => {
 async function demarrer() {
   try {
     const [b, listeMondes] = await Promise.all([chargerBoutique(idBoutique), mondes()]);
-    if (panierAilleurs(b.id)) {
-      if (!window.confirm('Votre panier sera vidé. Continuer ?')) {
-        window.location.replace(`boutique.html?id=${encodeURIComponent(panier().boutique.id)}`);
-        return;
-      }
-      viderPanier();
-    }
     choisirBoutique(b);
     installerCadre('carte');
-    installerEncartBuche(document.getElementById('encart-buche'));
     afficherEntete(b, listeMondes.find((m) => m.id === b.monde)?.nom ?? b.monde);
   } catch (erreur) {
     installerCadre('carte');
