@@ -48,6 +48,7 @@ const enc = encodeURIComponent;
 
 // --- Configuration -------------------------------------------------------
 
+/** Fonctionnalités ouvertes : { sprint, commande_sans_compte }. */
 export function config() {
   return requete('/config');
 }
