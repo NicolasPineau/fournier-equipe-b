@@ -120,6 +120,11 @@ export function verifierPromo(code, email) {
   return requete('/promo/verifier', { methode: 'POST', corps });
 }
 
+/** Commandes à préparer dans une boutique (lignes et heures de retrait). */
+export async function commandesBoutique(idBoutique) {
+  return (await requete(`/atelier/commandes?boutique=${enc(idBoutique)}`)).commandes;
+}
+
 export function passerCommande(commande) {
   return requete('/commandes', { methode: 'POST', corps: commande });
 }
