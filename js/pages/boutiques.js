@@ -2,7 +2,6 @@ import { installerCadre, blocErreur } from '../cadre.js';
 import { mondes, boutiques } from '../api.js';
 import { echapper, parametre } from '../format.js';
 import { choisirBoutique } from '../boutique-courante.js';
-import { definirDescription } from '../seo.js';
 import { gabaritRecherche, installerRechercheBoutique, memoriserMondes } from '../recherche-boutique.js';
 
 installerCadre('boutiques');
@@ -54,9 +53,6 @@ function selectionnerMonde(id, { pousserHistorique = true } = {}) {
     o.setAttribute('aria-selected', String(actif));
   });
   if (pousserHistorique) history.replaceState(null, '', `?monde=${encodeURIComponent(id)}`);
-  const nom = nomsMondes[id] ?? id;
-  document.title = `Nos boutiques · ${nom} — Maison Fournier`;
-  definirDescription(`Toutes les boutiques Maison Fournier · ${nom} : adresses, horaires et carte du moment. Commandez en ligne, retirez en boutique.`);
   liste.innerHTML = '<p class="chargement">Chargement des boutiques…</p>';
   chargerPage();
 }
