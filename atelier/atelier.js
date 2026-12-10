@@ -65,6 +65,16 @@ function formaterHeure(instant, fuseau) {
   return texte.replace(/^0/, "").replace(":", " h ");
 }
 
+// Remplace les caracteres speciaux HTML pour afficher un texte tel quel
+function echapperTexte(texte) {
+  return String(texte)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Construit le HTML d'une commande
 function htmlCommande(commande, fuseau) {
   var html = '<div class="commande">';
@@ -76,7 +86,7 @@ function htmlCommande(commande, fuseau) {
     html += '<li><span class="quantite">' + ligne.quantite + ' x</span> ' + ligne.nom;
     if (ligne.personnalisable) {
       html += '<div class="message"><b>À écrire sur le gâteau :</b>' +
-        (ligne.message ? ligne.message : '(pas de message)') + '</div>';
+        (ligne.message ? echapperTexte(ligne.message) : '(pas de message)') + '</div>';
     }
     html += '</li>';
   }
