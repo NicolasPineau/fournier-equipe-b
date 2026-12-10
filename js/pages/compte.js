@@ -19,7 +19,8 @@ function afficherConnecte(compte) {
       <h2>Bonjour ${echapper(compte.prenom)}</h2>
       <p>Vous êtes connecté avec l'adresse <strong>${echapper(compte.email)}</strong>.</p>
       <div class="actions-formulaire">
-        <a class="btn btn-berry" href="panier.html">Voir mon panier</a>
+        <a class="btn btn-berry" href="mes-commandes.html">Mes commandes</a>
+        <a class="btn btn-outline-crust" href="panier.html">Voir mon panier</a>
         <button type="button" class="btn btn-outline-crust" id="deconnexion">Me déconnecter</button>
       </div>
     </div>`;

@@ -84,6 +84,21 @@ export function changerQuantite(index, quantite) {
   return p;
 }
 
+/** Change le message d'une ligne ; fusionne avec une ligne identique existante. */
+export function changerMessage(index, message) {
+  const p = panier();
+  const ligne = p.lignes[index];
+  if (!ligne) return p;
+  ligne.message = message;
+  const jumelle = p.lignes.findIndex((l, i) => i !== index && memeLigne(l, ligne));
+  if (jumelle !== -1) {
+    p.lignes[jumelle].quantite = Math.min(QUANTITE_MAX, p.lignes[jumelle].quantite + ligne.quantite);
+    p.lignes.splice(index, 1);
+  }
+  enregistrer(p);
+  return p;
+}
+
 export function supprimerLigne(index) {
   const p = panier();
   p.lignes.splice(index, 1);
