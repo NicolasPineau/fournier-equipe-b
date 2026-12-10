@@ -2,6 +2,7 @@ import { installerCadre, animerApparitions, blocErreur } from '../cadre.js';
 import { boutique as chargerBoutique, mondes, produits } from '../api.js';
 import { echapper, parametre, CATEGORIES } from '../format.js';
 import { boutiqueCourante, choisirBoutique } from '../boutique-courante.js';
+import { panier, panierAilleurs, viderPanier } from '../panier.js';
 import { listeHoraires } from '../horaires.js';
 import { carteProduit } from '../carte-produit.js';
 import { photoBoutique } from '../photo-boutique.js';
@@ -61,6 +62,13 @@ onglets.addEventListener('click', (e) => {
 async function demarrer() {
   try {
     const [b, listeMondes] = await Promise.all([chargerBoutique(idBoutique), mondes()]);
+    if (panierAilleurs(b.id)) {
+      if (!window.confirm('Votre panier sera vidé. Continuer ?')) {
+        window.location.replace(`boutique.html?id=${encodeURIComponent(panier().boutique.id)}`);
+        return;
+      }
+      viderPanier();
+    }
     choisirBoutique(b);
     installerCadre('carte');
     afficherEntete(b, listeMondes.find((m) => m.id === b.monde)?.nom ?? b.monde);
