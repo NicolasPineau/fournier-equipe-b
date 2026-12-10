@@ -4,7 +4,9 @@ import { echapper } from './format.js';
 
 /** Renvoie le HTML du bloc allergènes, ou une chaîne vide s'il n'y a rien à afficher. */
 export function blocAllergenes(produit) {
-  const liste = produit.allergenes || [];
+  // Une valeur inconnue (null) ne vaut pas « aucun allergène » : rien n'est affiché.
+  if (!Array.isArray(produit.allergenes)) return '';
+  const liste = produit.allergenes;
   if (liste.length === 0) return '';
 
   const pastilles = liste.map((a) => `<li>${echapper(a)}</li>`).join('');
