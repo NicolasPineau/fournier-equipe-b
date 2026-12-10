@@ -159,7 +159,7 @@ function blocValidation(pret) {
 
 /** Recalcule les créneaux proposés selon le contenu du panier. */
 function calculerCreneaux(p) {
-  etat.jours = joursDeRetrait(etat.horloge, { delaiMinutes: delaiMinimum(p.lignes) });
+  etat.jours = joursDeRetrait(etat.boutique, etat.horloge, { delaiMinutes: delaiMinimum(p.lignes) });
   if (!etat.jours.some((j) => j.date === etat.jour)) etat.jour = etat.jours[0]?.date ?? null;
   const jour = etat.jours.find((j) => j.date === etat.jour);
   if (!jour?.creneaux.some((c) => c.tgs === etat.creneau)) etat.creneau = null;
