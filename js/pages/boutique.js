@@ -5,6 +5,7 @@ import { boutiqueCourante, choisirBoutique } from '../boutique-courante.js';
 import { panier, panierAilleurs, viderPanier } from '../panier.js';
 import { listeHoraires } from '../horaires.js';
 import { carteProduit } from '../carte-produit.js';
+import { installerEncartBuche } from '../encart-buche.js';
 import { photoBoutique } from '../photo-boutique.js';
 import { gabaritRecherche, installerRechercheBoutique, memoriserMondes } from '../recherche-boutique.js';
 
@@ -71,6 +72,7 @@ async function demarrer() {
     }
     choisirBoutique(b);
     installerCadre('carte');
+    installerEncartBuche(document.getElementById('encart-buche'));
     afficherEntete(b, listeMondes.find((m) => m.id === b.monde)?.nom ?? b.monde);
   } catch (erreur) {
     installerCadre('carte');

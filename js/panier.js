@@ -5,6 +5,11 @@ import { lire, ecrire, effacer } from './stockage.js';
 const DUREE_MS = 24 * 3_600_000;
 export const QUANTITE_MAX = 20;
 
+/** Vrai si tous les articles du panier sont des produits de fêtes. */
+export function seulementFetes(p) {
+  return p.lignes.length > 0 && p.lignes.every((l) => l.categorie === 'fetes');
+}
+
 function vide() {
   return { boutique: null, lignes: [], maj: Date.now() };
 }
