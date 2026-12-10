@@ -18,6 +18,7 @@ function ligne(b) {
       <a class="suggestion" href="boutique.html?id=${encodeURIComponent(b.id)}" data-id="${echapper(b.id)}">
         <span class="suggestion-nom">${echapper(b.nom)}</span>
         <span class="suggestion-lieu">${echapper(b.ville)} · ${echapper(monde)}</span>
+        <span class="suggestion-adresse">${echapper(b.adresse)}</span>
       </a>
     </li>`;
 }
@@ -42,7 +43,7 @@ export function installerRechercheBoutique(formulaire) {
     derniers = resultats;
     panneau.innerHTML = resultats.length
       ? `<ul role="listbox" aria-label="Boutiques trouvées">${resultats.map(ligne).join('')}</ul>`
-      : `<p class="suggestions-vide">Aucune boutique ne correspond à « ${echapper(texte)} ».</p>`;
+      : '<p class="suggestions-vide">Aucune boutique ne correspond à votre recherche. Essayez avec le nom d\'une ville ou d\'un monde.</p>';
     panneau.hidden = false;
     champ.setAttribute('aria-expanded', 'true');
   }

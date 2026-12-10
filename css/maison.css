@@ -158,3 +158,12 @@
 .liste-stockage li { margin-bottom: .5rem; }
 .page-legale-note { margin-top: 2.4rem; padding-top: 1rem; border-top: 1px dashed var(--line); font-size: .82rem; font-style: italic; }
 .footer-legal a { margin: 0 .15rem; }
+
+/* ---------- Compléments sprint 1 ---------- */
+.lien-changer { font-size: .82rem; font-weight: 600; margin-left: .6rem; white-space: nowrap; }
+.suggestion-adresse { font-size: .78rem; color: var(--ink-soft); opacity: .85; }
+.allergenes-attente {
+  background: #fff4dc; border: 1px solid var(--gold); color: var(--crust);
+  border-radius: var(--radius); padding: .8rem 1rem; font-weight: 600; margin: 0;
+}
+.allergenes-aucun { color: var(--ink-soft); margin: 0; }

@@ -1,6 +1,7 @@
 import { installerCadre, animerApparitions, blocErreur } from '../cadre.js';
 import { mondes, produits } from '../api.js';
 import { carteProduit } from '../carte-produit.js';
+import { allergenesConnus } from '../allergenes.js';
 import { echapper } from '../format.js';
 import { gabaritRecherche, installerRechercheBoutique, memoriserMondes } from '../recherche-boutique.js';
 
@@ -35,11 +36,14 @@ async function chargerMondes() {
   }
 }
 
+/** Produits mis en avant : seulement ceux dont la fiche est complète. */
+const presentable = (p) => allergenesConnus(p);
+
 /** Un produit par famille, hors nouveautés et boissons. */
 function incontournables(catalogue) {
   const vus = new Set();
   return catalogue.filter((p) => {
-    if (p.nouveau || p.categorie === 'boissons' || vus.has(p.categorie)) return false;
+    if (p.nouveau || p.categorie === 'boissons' || !presentable(p) || vus.has(p.categorie)) return false;
     vus.add(p.categorie);
     return true;
   });
@@ -50,8 +54,9 @@ async function chargerProduits() {
   const phares = document.getElementById('grille-phares');
   try {
     const catalogue = await produits();
-    nouveautes.innerHTML = catalogue.filter((p) => p.nouveau)
-      .map((p, i) => carteProduit(p, { delai: i % 3 })).join('');
+    const selection = catalogue.filter((p) => p.nouveau && presentable(p));
+    nouveautes.innerHTML = selection.map((p, i) => carteProduit(p, { delai: i % 3 })).join('');
+    document.getElementById('nouveautes').hidden = selection.length === 0;
     phares.innerHTML = incontournables(catalogue)
       .map((p, i) => carteProduit(p, { delai: i % 3 })).join('');
     animerApparitions();

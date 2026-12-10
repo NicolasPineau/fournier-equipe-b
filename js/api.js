@@ -2,6 +2,7 @@
 // Toutes les données affichées par le site passent par ce module.
 
 import { API_URL } from './config.js';
+import { enCache, DUREES } from './cache.js';
 
 export class ErreurApi extends Error {
   constructor(statut, code, message) {
@@ -12,7 +13,7 @@ export class ErreurApi extends Error {
   }
 }
 
-async function requete(chemin, { methode = 'GET', corps } = {}) {
+async function requete(chemin, { methode = 'GET', corps, signal } = {}) {
   const entetes = { Accept: 'application/json' };
   if (corps !== undefined) entetes['Content-Type'] = 'application/json';
 
@@ -22,8 +23,10 @@ async function requete(chemin, { methode = 'GET', corps } = {}) {
       method: methode,
       headers: entetes,
       body: corps === undefined ? undefined : JSON.stringify(corps),
+      signal,
     });
-  } catch {
+  } catch (erreur) {
+    if (erreur?.name === 'AbortError') throw erreur;
     throw new ErreurApi(0, 'reseau', 'Impossible de joindre le service. Vérifiez votre connexion et réessayez.');
   }
 
@@ -59,19 +62,24 @@ export function boutiques({ monde, page = 1 } = {}) {
   return requete(`/boutiques?${params}`);
 }
 
+/** Fiche d'une boutique (horaires et fermetures compris), gardée 2 minutes. */
 export function boutique(id) {
-  return requete(`/boutiques/${enc(id)}`);
+  return enCache(`boutique:${id}`, DUREES.boutique, () => requete(`/boutiques/${enc(id)}`));
 }
 
-export async function rechercherBoutiques(texte) {
-  return (await requete(`/search?q=${enc(texte)}`)).resultats;
+/** Recherche de boutiques. `signal` permet d'annuler une recherche devenue inutile. */
+export async function rechercherBoutiques(texte, { signal } = {}) {
+  return (await requete(`/search?q=${enc(texte)}`, { signal })).resultats;
 }
 
 // --- Produits ------------------------------------------------------------
 
 /** Carte de la boutique, ou catalogue complet sans boutique. */
 export async function produits(idBoutique) {
-  return (await requete(idBoutique ? `/produits?boutique=${enc(idBoutique)}` : '/produits')).produits;
+  if (!idBoutique) return (await requete('/produits')).produits;
+  const reponse = await enCache(`carte:${idBoutique}`, DUREES.carte,
+    () => requete(`/produits?boutique=${enc(idBoutique)}`));
+  return reponse.produits;
 }
 
 export function produit(id) {

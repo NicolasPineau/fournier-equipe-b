@@ -6,6 +6,18 @@ export function photoProduit(p) {
   return `img/produits/${encodeURIComponent(p.id)}.jpg`;
 }
 
+export const PHOTO_A_VENIR = 'img/photo-a-venir.svg';
+
+/** Remplace les photos manquantes par le visuel « Photo à venir ». */
+export function installerPhotosDeSecours(racine = document) {
+  racine.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img instanceof HTMLImageElement && img.hasAttribute('data-photo-produit') && !img.src.endsWith(PHOTO_A_VENIR)) {
+      img.src = PHOTO_A_VENIR;
+    }
+  }, true);
+}
+
 export function lienProduit(p, idBoutique) {
   const params = new URLSearchParams({ id: p.id });
   if (idBoutique) params.set('boutique', idBoutique);
@@ -18,7 +30,7 @@ export function carteProduit(p, { idBoutique, delai = 0 } = {}) {
     <article class="product-card reveal${delai ? ` d${delai}` : ''}">
       <div class="pc-media">
         <a href="${lien}" tabindex="-1" aria-hidden="true">
-          <img src="${photoProduit(p)}" width="640" height="480" loading="lazy" alt="">
+          <img src="${photoProduit(p)}" width="640" height="480" loading="lazy" alt="" data-photo-produit>
         </a>
         ${p.nouveau ? '<span class="pc-badge">Nouveau</span>' : ''}
       </div>
