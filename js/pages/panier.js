@@ -6,8 +6,9 @@ import { echapper, prix, heure, dateLongue } from '../format.js';
 import { libelleHeure } from '../horaires.js';
 import {
   panier, sousTotal, changerQuantite, supprimerLigne, viderPanier, QUANTITE_MAX,
-  nombreBuches, BUCHES_MAX, seulementFetes, estBuche,
+  nombreBuches, BUCHES_MAX, seulementFetes, changerMessage, estBuche,
 } from '../panier.js';
+import { LONGUEUR_MAX_MESSAGE, erreurMessage } from '../message.js';
 import { compteConnecte } from '../session.js';
 import {
   joursDeRetrait, versLocal, datesDeReference, delaiMinimum, PRECOMMANDE_JOURS, dateLimitePrecommande,
@@ -54,6 +55,8 @@ function calculerJours() {
   if (!jour?.creneaux.some((c) => c.tgs === etat.creneau)) etat.creneau = null;
 }
 
+const messagesInvalides = (p) => p.lignes.some((l) => erreurMessage(l.message ?? ''));
+
 /** Bûches déjà commandées dans la boutique, par jour de retrait (heure locale). */
 async function chargerBuchesReservees() {
   const commandes = await commandesBoutique(etat.boutique.id);
@@ -90,7 +93,19 @@ function ligneHtml(l, i) {
       <select class="form-select ligne-quantite" id="qte-${i}" data-index="${i}">${options}</select>
       <span class="ligne-montant">${prix(l.prix * l.quantite)}</span>
       <button type="button" class="btn-lien ligne-supprimer" data-index="${i}" aria-label="Retirer ${echapper(l.nom)}">Retirer</button>
+      ${l.personnalisable ? champMessageLigne(l, i) : ''}
     </li>`;
+}
+
+function champMessageLigne(l, i) {
+  const erreur = erreurMessage(l.message ?? '');
+  return `
+      <div class="ligne-message">
+        <label class="form-label" for="msg-${i}">Message à écrire sur le gâteau <span class="aide">(facultatif, ${LONGUEUR_MAX_MESSAGE} caractères maximum)</span></label>
+        <input class="form-control ligne-message-champ" id="msg-${i}" data-index="${i}" maxlength="${LONGUEUR_MAX_MESSAGE}" autocomplete="off" value="${echapper(l.message ?? '')}">
+        <p class="compteur-message">${LONGUEUR_MAX_MESSAGE - (l.message ?? '').length} caractères restants</p>
+        ${erreur ? `<p class="message-formulaire" role="alert">${echapper(erreur)}</p>` : ''}
+      </div>`;
 }
 
 function blocPanier(p) {
@@ -189,7 +204,7 @@ function retraitLisible(tgs) {
 
 function blocRecap(p) {
   const m = montants(p);
-  const pret = !!etat.creneau && !tropDeBuches(p);
+  const pret = !!etat.creneau && !tropDeBuches(p) && !messagesInvalides(p);
   return `
     <section class="etape recap" aria-labelledby="titre-recap">
       <h2 id="titre-recap">4. Récapitulatif</h2>
@@ -199,7 +214,7 @@ function blocRecap(p) {
         ${etat.precommande ? '<dt>Type</dt><dd><span class="badge-precommande">Précommande</span></dd>' : ''}
       </dl>
       <ul class="recap-lignes">
-        ${p.lignes.map((l) => `<li><span>${l.quantite} × ${echapper(l.nom)}</span><span>${prix(l.prix * l.quantite)}</span></li>`).join('')}
+        ${p.lignes.map((l) => `<li><span>${l.quantite} × ${echapper(l.nom)}${l.message ? `<span class="recap-message">« ${echapper(l.message)} »</span>` : ''}</span><span>${prix(l.prix * l.quantite)}</span></li>`).join('')}
       </ul>
       <dl class="recap-montants">
         <dt>Sous-total</dt><dd>${prix(m.sousTotal)}</dd>
@@ -264,12 +279,21 @@ function afficher() {
 // Les coordonnées saisies survivent au réaffichage du tunnel.
 zone.addEventListener('input', (e) => {
   if (e.target.closest('#form-invite')) etat.invite = lireInvite();
+  if (e.target.matches('.ligne-message-champ')) {
+    const reste = LONGUEUR_MAX_MESSAGE - e.target.value.length;
+    e.target.parentElement.querySelector('.compteur-message').textContent = `${reste} caractères restants`;
+  }
 });
 
 zone.addEventListener('change', (e) => {
   const t = e.target;
   if (t.closest('#form-invite')) {
     etat.invite = lireInvite();
+    return;
+  }
+  if (t.matches('.ligne-message-champ')) {
+    changerMessage(Number(t.dataset.index), t.value.trim());
+    afficher();
     return;
   }
   if (t.matches('.ligne-quantite')) {
@@ -348,7 +372,11 @@ function corpsCommande(p) {
   const corps = {
     boutique: p.boutique.id,
     retrait: etat.creneau,
-    lignes: p.lignes.map((l) => ({ produit: l.produit, quantite: l.quantite })),
+    lignes: p.lignes.map((l) => ({
+      produit: l.produit,
+      quantite: l.quantite,
+      ...(l.personnalisable && l.message ? { message: l.message } : {}),
+    })),
     code_promo: etat.promo?.valide ? etat.promo.code : undefined,
     precommande: etat.precommande,
   };
@@ -384,6 +412,8 @@ async function valider(bouton) {
     }
   }
   if (tropDeBuches(p)) { erreur.textContent = MESSAGE_BUCHES; afficher(); return; }
+  const invalide = p.lignes.map((l) => erreurMessage(l.message ?? '')).find(Boolean);
+  if (invalide) { erreur.textContent = invalide; return; }
   bouton.disabled = true;
   try {
     const commande = await passerCommande(corpsCommande(p));
@@ -412,9 +442,13 @@ function afficherConfirmation(commande, sansCompte = false) {
         ${commande.precommande ? '<dt>Type</dt><dd><span class="badge-precommande">Précommande</span></dd>' : ''}
         <dt>Total à régler</dt><dd>${prix(commande.total)}</dd>
       </dl>
+      <ul class="recap-lignes confirmation-lignes">
+        ${(commande.lignes ?? []).map((l) => `<li><span>${l.quantite} × ${echapper(l.nom)}${l.message ? `<span class="recap-message">« ${echapper(l.message)} »</span>` : ''}</span></li>`).join('')}
+      </ul>
       ${sansCompte ? `
       <p class="invitation-compte">Créez votre compte pour suivre vos prochaines commandes.</p>
       <a class="btn btn-berry" href="compte.html?onglet=creation">Créer mon compte</a>` : ''}
+      ${sansCompte ? '' : '<a class="btn btn-berry" href="mes-commandes.html">Mes commandes</a>'}
       <a class="btn btn-outline-crust" href="index.html">Retour à l'accueil</a>
     </div>`;
   window.scrollTo({ top: 0 });
