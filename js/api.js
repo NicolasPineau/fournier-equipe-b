@@ -59,10 +59,10 @@ export async function mondes() {
 }
 
 /** Une page de boutiques : { page, pages, total, boutiques }. */
-export function boutiques({ monde, page = 1 } = {}) {
+export function boutiques({ monde, page = 1, signal } = {}) {
   const params = new URLSearchParams({ page: String(page) });
   if (monde) params.set('monde', monde);
-  return requete(`/boutiques?${params}`);
+  return requete(`/boutiques?${params}`, { signal });
 }
 
 export function boutique(id) {
