@@ -4,6 +4,7 @@
 import { API_URL } from './config.js';
 import { enCache, DUREES } from './cache.js';
 import { jeton } from './session.js';
+import { completerCarte } from './specialites.js';
 
 export class ErreurApi extends Error {
   constructor(statut, code, message) {
@@ -80,10 +81,17 @@ export async function rechercherBoutiques(texte, { signal } = {}) {
 
 /** Carte de la boutique, ou catalogue complet sans boutique. */
 export async function produits(idBoutique) {
-  if (!idBoutique) return (await requete('/produits')).produits;
-  const reponse = await enCache(`carte:${idBoutique}`, DUREES.carte,
-    () => requete(`/produits?boutique=${enc(idBoutique)}`));
-  return reponse.produits;
+  if (!idBoutique) return catalogue();
+  const [reponse, tous] = await Promise.all([
+    enCache(`carte:${idBoutique}`, DUREES.carte, () => requete(`/produits?boutique=${enc(idBoutique)}`)),
+    catalogue(),
+  ]);
+  return completerCarte(reponse.produits, tous);
+}
+
+/** Catalogue complet (gardé 10 minutes). */
+async function catalogue() {
+  return (await enCache('catalogue', DUREES.carte, () => requete('/produits'))).produits;
 }
 
 export function produit(id) {

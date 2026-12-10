@@ -9,6 +9,7 @@ import {
   nombreBuches, BUCHES_MAX, seulementFetes, changerMessage, estBuche,
 } from '../panier.js';
 import { LONGUEUR_MAX_MESSAGE, erreurMessage } from '../message.js';
+import { LIMITES_PAR_JOUR } from '../specialites.js';
 import { compteConnecte } from '../session.js';
 import {
   joursDeRetrait, versLocal, datesDeReference, delaiMinimum, PRECOMMANDE_JOURS, dateLimitePrecommande,
@@ -30,7 +31,8 @@ const etat = {
   precommande: false,
   sansCompte: false,
   invite: { prenom: '', email: '', telephone: '', humain: false },
-  buchesReservees: {},
+  // Quantités déjà commandées dans la boutique, par jour : { date: { buches, produits: { id: n } } }.
+  reservations: {},
 };
 
 const MESSAGE_BIENVENUE_SANS_COMPTE = 'Ce code est réservé à la création d\'un compte. Créez votre compte pour en profiter.';
@@ -57,26 +59,49 @@ function calculerJours() {
 
 const messagesInvalides = (p) => p.lignes.some((l) => erreurMessage(l.message ?? ''));
 
-/** Bûches déjà commandées dans la boutique, par jour de retrait (heure locale). */
-async function chargerBuchesReservees() {
+/** Le panier contient-il des produits dont la quantité journalière est limitée ? */
+const produitsLimites = (p) => p.lignes.some((l) => estBuche(l) || LIMITES_PAR_JOUR[l.produit]);
+
+/** Quantité d'un produit dans le panier. */
+const quantite = (p, id) => p.lignes.filter((l) => l.produit === id).reduce((s, l) => s + l.quantite, 0);
+
+/** Bûches et produits limités déjà commandés dans la boutique, par jour de retrait (heure locale). */
+async function chargerReservations() {
   const commandes = await commandesBoutique(etat.boutique.id);
   const parJour = {};
   for (const c of commandes) {
-    const n = c.lignes.filter(estBuche).reduce((s, l) => s + l.quantite, 0);
-    if (!n) continue;
     const { date } = versLocal(c.retrait, etat.horloge.decalage_minutes);
-    parJour[date] = (parJour[date] ?? 0) + n;
+    const jour = parJour[date] ?? (parJour[date] = { buches: 0, produits: {} });
+    for (const l of c.lignes) {
+      if (estBuche(l)) jour.buches += l.quantite;
+      if (LIMITES_PAR_JOUR[l.produit]) jour.produits[l.produit] = (jour.produits[l.produit] ?? 0) + l.quantite;
+    }
   }
-  etat.buchesReservees = parJour;
+  etat.reservations = parJour;
 }
+
+const reserve = () => (etat.jour && etat.reservations[etat.jour]) || { buches: 0, produits: {} };
 
 /** Vrai si le panier dépasse les bûches encore disponibles le jour choisi. */
 const tropDeBuches = (p) => {
   const n = nombreBuches(p);
-  if (!n) return false;
-  const deja = etat.jour ? (etat.buchesReservees[etat.jour] ?? 0) : 0;
-  return deja + n > BUCHES_MAX;
+  return n > 0 && reserve().buches + n > BUCHES_MAX;
 };
+
+/** Premier produit limité dont le panier dépasse la quantité encore disponible le jour choisi. */
+const produitEpuise = (p) => p.lignes.find((l) => {
+  const max = LIMITES_PAR_JOUR[l.produit];
+  return max && (reserve().produits[l.produit] ?? 0) + quantite(p, l.produit) > max;
+});
+
+const messageEpuise = (l) => `Plus de ${l.nom.charAt(0).toLowerCase()}${l.nom.slice(1)} disponible pour ce jour dans cette boutique. Choisissez un autre jour ou une autre boutique.`;
+
+/** Message de capacité à afficher pour le jour choisi, ou ''. */
+function messageCapacite(p) {
+  if (tropDeBuches(p)) return MESSAGE_BUCHES;
+  const l = produitEpuise(p);
+  return l ? messageEpuise(l) : '';
+}
 
 // --- Panier ----------------------------------------------------------------
 
@@ -165,7 +190,7 @@ function blocCreneau() {
       ${casePrecommande()}
       <fieldset class="choix-jours"><legend class="form-label">Jour de retrait</legend>${jours}</fieldset>
       ${creneaux}
-      ${tropDeBuches(panier()) ? `<p class="bloc-erreur message-buches" role="alert">${MESSAGE_BUCHES}</p>` : ''}
+      ${messageCapacite(panier()) ? `<p class="bloc-erreur message-buches" role="alert">${echapper(messageCapacite(panier()))}</p>` : ''}
     </section>`;
 }
 
@@ -204,7 +229,7 @@ function retraitLisible(tgs) {
 
 function blocRecap(p) {
   const m = montants(p);
-  const pret = !!etat.creneau && !tropDeBuches(p) && !messagesInvalides(p);
+  const pret = !!etat.creneau && !messageCapacite(p) && !messagesInvalides(p);
   return `
     <section class="etape recap" aria-labelledby="titre-recap">
       <h2 id="titre-recap">4. Récapitulatif</h2>
@@ -404,14 +429,14 @@ async function valider(bouton) {
   const erreur = document.getElementById('erreur-commande');
   erreur.textContent = erreurInvite();
   if (erreur.textContent) return;
-  if (nombreBuches(p)) {
+  if (produitsLimites(p)) {
     try {
-      await chargerBuchesReservees();
+      await chargerReservations();
     } catch {
       // Sans réponse, le serveur reste seul juge.
     }
   }
-  if (tropDeBuches(p)) { erreur.textContent = MESSAGE_BUCHES; afficher(); return; }
+  if (messageCapacite(p)) { erreur.textContent = messageCapacite(p); afficher(); return; }
   const invalide = p.lignes.map((l) => erreurMessage(l.message ?? '')).find(Boolean);
   if (invalide) { erreur.textContent = invalide; return; }
   bouton.disabled = true;
@@ -468,7 +493,7 @@ async function demarrer() {
     etat.horloge = h;
     etat.config = c;
     calculerJours();
-    if (nombreBuches(p)) await chargerBuchesReservees().catch(() => {});
+    if (produitsLimites(p)) await chargerReservations().catch(() => {});
     afficher();
   } catch (erreur) {
     zone.innerHTML = blocErreur(erreur, 'Le panier n\'a pas pu être chargé.');
