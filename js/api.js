@@ -73,11 +73,26 @@ export async function rechercherBoutiques(texte, { signal } = {}) {
 
 // --- Produits ------------------------------------------------------------
 
-/** Carte de la boutique, ou catalogue complet sans boutique. */
-export async function produits(idBoutique) {
-  return (await requete(idBoutique ? `/produits?boutique=${enc(idBoutique)}` : '/produits')).produits;
+// Les fiches produits viennent du référentiel de l'API, sans complément local.
+// Un produit n'est publié que si ses allergènes sont renseignés : tant que
+// le référentiel n'en donne aucune liste (valeur nulle), le produit attend
+// la validation du chef pâtissier et reste hors du site.
+
+/** Vrai si le produit peut être publié sur le site. */
+export function estPublie(p) {
+  return Array.isArray(p.allergenes);
 }
 
-export function produit(id) {
-  return requete(`/produits/${enc(id)}`);
+/** Carte de la boutique, ou catalogue complet sans boutique. */
+export async function produits(idBoutique) {
+  const liste = (await requete(idBoutique ? `/produits?boutique=${enc(idBoutique)}` : '/produits')).produits;
+  return liste.filter(estPublie);
+}
+
+export async function produit(id) {
+  const p = await requete(`/produits/${enc(id)}`);
+  if (!estPublie(p)) {
+    throw new ErreurApi(404, 'non_publie', 'Ce produit n\'est pas encore disponible en ligne.');
+  }
+  return p;
 }
