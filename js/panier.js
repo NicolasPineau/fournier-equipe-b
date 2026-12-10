@@ -4,7 +4,8 @@ import { lire, ecrire, effacer } from './stockage.js';
 
 const DUREE_MS = 24 * 3_600_000;
 export const QUANTITE_MAX = 20;
-// Capacité de l'atelier : bûches par boutique et par jour, tous parfums confondus.
+// Capacité de l'atelier : bûches par boutique et par jour de retrait,
+// tous parfums confondus, précommandes comprises.
 export const BUCHES_MAX = 40;
 
 export const estBuche = (l) => (l.produit ?? l.id ?? '').startsWith('buche-');
