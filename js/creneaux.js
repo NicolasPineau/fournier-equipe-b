@@ -11,7 +11,10 @@ export const PAS_MINUTES = 30;
 // Plage de retrait, en heure locale de la boutique : de 7 h à 19 h.
 export const PREMIER_CRENEAU = 7 * 60;
 export const FIN_DES_CRENEAUX = 19 * 60;
-export const DELAI_MINIMUM_MINUTES = 120;
+// Délai minimum entre la commande et le retrait (réponse de Lucien) :
+// 2 h, et 24 h dès que la commande contient un gâteau entier ou une bûche.
+export const DELAI_MINIMUM_MINUTES = 2 * 60;
+export const DELAI_GATEAU_ENTIER_MINUTES = 24 * 60;
 
 const deux = (n) => String(n).padStart(2, '0');
 
@@ -21,9 +24,12 @@ function dateIso(localMs) {
   return `${d.getUTCFullYear()}-${deux(d.getUTCMonth() + 1)}-${deux(d.getUTCDate())}`;
 }
 
-/** Délai minimum entre la commande et le retrait, en minutes. */
-export function delaiMinimum() {
-  return DELAI_MINIMUM_MINUTES;
+/**
+ * Délai minimum entre la commande et le retrait, en minutes, pour les lignes
+ * du panier. Gâteaux entiers et bûches sont les produits personnalisables.
+ */
+export function delaiMinimum(lignes = []) {
+  return lignes.some((l) => l.personnalisable) ? DELAI_GATEAU_ENTIER_MINUTES : DELAI_MINIMUM_MINUTES;
 }
 
 /**

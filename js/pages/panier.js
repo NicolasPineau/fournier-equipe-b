@@ -4,7 +4,7 @@ import { echapper, prix, heure, dateLongue } from '../format.js';
 import { libelleHeure } from '../horaires.js';
 import { panier, sousTotal, changerQuantite, supprimerLigne, viderPanier, QUANTITE_MAX } from '../panier.js';
 import { compteConnecte } from '../session.js';
-import { joursDeRetrait, versLocal, datesDeReference } from '../creneaux.js';
+import { joursDeRetrait, versLocal, datesDeReference, delaiMinimum } from '../creneaux.js';
 
 installerCadre('panier');
 
@@ -157,8 +157,17 @@ function blocValidation(pret) {
 
 // --- Affichage et événements -------------------------------------------------
 
+/** Recalcule les créneaux proposés selon le contenu du panier. */
+function calculerCreneaux(p) {
+  etat.jours = joursDeRetrait(etat.horloge, { delaiMinutes: delaiMinimum(p.lignes) });
+  if (!etat.jours.some((j) => j.date === etat.jour)) etat.jour = etat.jours[0]?.date ?? null;
+  const jour = etat.jours.find((j) => j.date === etat.jour);
+  if (!jour?.creneaux.some((c) => c.tgs === etat.creneau)) etat.creneau = null;
+}
+
 function afficher() {
   const p = panier();
+  if (etat.horloge) calculerCreneaux(p);
   if (!p.boutique || p.lignes.length === 0) {
     zone.innerHTML = `
       <div class="panier-vide">
@@ -272,8 +281,6 @@ async function demarrer() {
     const [b, h] = await Promise.all([chargerBoutique(p.boutique.id), chargerHorloge(p.boutique.id)]);
     etat.boutique = b;
     etat.horloge = h;
-    etat.jours = joursDeRetrait(h);
-    etat.jour = etat.jours[0]?.date ?? null;
     afficher();
   } catch (erreur) {
     zone.innerHTML = blocErreur(erreur, 'Le panier n\'a pas pu être chargé.');
