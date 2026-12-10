@@ -43,6 +43,12 @@ export function fermeLe(boutique, date) {
   return (boutique.fermetures ?? []).includes(date);
 }
 
+/** Précommandes de fêtes : jusqu'à 7 jours à l'avance, au plus tard le 24/12. */
+export const PRECOMMANDE_JOURS = 7;
+export function dateLimitePrecommande(horloge) {
+  return `${horloge.tgs.slice(0, 4)}-12-24`;
+}
+
 /**
  * Délai minimum entre la commande et le retrait, en minutes, pour les lignes
  * du panier. Gâteaux entiers et bûches sont les produits personnalisables.
@@ -56,11 +62,12 @@ export function delaiMinimum(lignes = []) {
  * `boutique` : fiche de la boutique (horaires de la semaine, fermetures).
  * `horloge` : réponse de /boutiques/:id/horloge ({ tgs, decalage_minutes }).
  * `nombreJours` : aujourd'hui et demain par défaut.
+ * `dateMax` : dernier jour de retrait possible (« AAAA-MM-JJ »), facultatif.
  * Chaque créneau de 30 min est compris à la fois dans la plage 7 h – 19 h et
  * dans les horaires d'ouverture du jour, en heure locale de la boutique.
  * Renvoie [{ date, creneaux: [{ tgs, heure }] }] (jours sans créneau exclus).
  */
-export function joursDeRetrait(boutique, horloge, { nombreJours = 2, delaiMinutes = delaiMinimum() } = {}) {
+export function joursDeRetrait(boutique, horloge, { nombreJours = 2, delaiMinutes = delaiMinimum(), dateMax = null } = {}) {
   const maintenant = Date.parse(horloge.tgs);
   const decalage = horloge.decalage_minutes * MINUTE;
   const auPlusTot = maintenant + delaiMinutes * MINUTE;
@@ -71,6 +78,7 @@ export function joursDeRetrait(boutique, horloge, { nombreJours = 2, delaiMinute
   for (let i = 0; i < nombreJours; i++) {
     const debutJour = minuitLocal + i * JOUR;
     const date = dateIso(debutJour);
+    if (dateMax && date > dateMax) break;
     const plage = boutique.horaires?.[nomJour(debutJour)];
     // Jour de fermeture : aucun créneau.
     if (!plage || fermeLe(boutique, date)) continue;
