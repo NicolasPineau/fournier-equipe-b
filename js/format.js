@@ -37,12 +37,3 @@ export function heure(hhmm) {
 export function parametre(nom) {
   return new URLSearchParams(window.location.search).get(nom);
 }
-
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-
-/** « 2187-12-21 » → « vendredi 21 décembre » */
-export function dateLongue(iso) {
-  const [a, m, j] = iso.split('-').map(Number);
-  const jour = JOURS[(new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7];
-  return `${jour} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
-}
