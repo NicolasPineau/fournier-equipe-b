@@ -4,6 +4,8 @@ import { ENV, API_URL } from './config.js';
 import { echapper } from './format.js';
 import { boutiqueCourante } from './boutique-courante.js';
 import { installerPhotosDeSecours } from './carte-produit.js';
+import { panier, nombreArticles } from './panier.js';
+import { compteConnecte } from './session.js';
 
 const PAGES = [
   { href: 'index.html', libelle: 'Accueil', cle: 'accueil' },
@@ -29,6 +31,14 @@ function entete(pageActive) {
        <a href="boutiques.html" class="lien-changer">Changer de boutique</a>`
     : `<a href="boutiques.html" class="btn btn-berry btn-sm">Choisir ma boutique</a>`;
 
+  const compte = compteConnecte();
+  const n = nombreArticles(panier());
+  const liensClient = `
+    <a href="compte.html" class="lien-compte${pageActive === 'compte' ? ' active' : ''}">${compte ? echapper(compte.prenom) : 'Me connecter'}</a>
+    <a href="panier.html" class="bag-pill" aria-label="Mon panier, ${n} article${n > 1 ? 's' : ''}">
+      <span aria-hidden="true">🧺</span> Panier <span class="bag-count">${n}</span>
+    </a>`;
+
   return `
   <a class="skip-link" href="#main">Aller au contenu</a>
   ${ENV === 'recette' ? '<div class="bandeau-env">Environnement de recette</div>' : ''}
@@ -44,7 +54,7 @@ function entete(pageActive) {
         </button>
         <div class="collapse navbar-collapse" id="nav-principale">
           <ul class="navbar-nav mx-lg-auto mb-2 mb-lg-0">${liens}</ul>
-          <div class="nav-actions">${boutiqueChoisie}</div>
+          <div class="nav-actions">${boutiqueChoisie}${liensClient}</div>
         </div>
       </div>
     </nav>
@@ -152,11 +162,25 @@ export function blocErreur(erreur, texte = 'Ce contenu n\'a pas pu être chargé
   return `<div class="bloc-erreur" role="alert"><strong>${echapper(texte)}</strong><br>${echapper(erreur?.message ?? '')}</div>`;
 }
 
+function suivrePanier() {
+  document.addEventListener('panier:change', (e) => {
+    const n = nombreArticles(e.detail);
+    document.querySelectorAll('.bag-count').forEach((c) => { c.textContent = n; });
+    const pilule = document.querySelector('.bag-pill');
+    if (pilule) {
+      pilule.setAttribute('aria-label', `Mon panier, ${n} article${n > 1 ? 's' : ''}`);
+      pilule.classList.add('bump');
+      setTimeout(() => pilule.classList.remove('bump'), 300);
+    }
+  });
+}
+
 export function installerCadre(pageActive) {
   window.gtag?.('set', { transport_url: `${API_URL}/collecte` });
   document.getElementById('entete').outerHTML = entete(pageActive);
   document.getElementById('pied').outerHTML = pied();
   installerPhotosDeSecours();
+  suivrePanier();
   navigationMobile();
   navigationAuDefilement();
   animerApparitions();
