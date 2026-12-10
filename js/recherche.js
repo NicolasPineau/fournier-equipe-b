@@ -1,7 +1,11 @@
 // Recherche de boutiques (nom, ville ou monde), branchée sur un champ texte.
-// Les résultats sont fournis par le moteur de recherche via l'API.
+// Les résultats sont fournis par le moteur de recherche via l'API, sans cache :
+// chaque recherche interroge le moteur pour avoir des données fraîches.
 
 import { rechercherBoutiques } from './api.js';
+
+/** Pause de frappe avant d'interroger le moteur (en millisecondes). */
+export const PAUSE_MS = 300;
 
 /**
  * Relie un champ de saisie au moteur de recherche.
@@ -10,26 +14,41 @@ import { rechercherBoutiques } from './api.js';
  * `signalerErreur(erreur)` est appelé si la recherche échoue.
  */
 export function brancherRecherche(champ, { afficher, signalerErreur = () => {} }) {
-  let derniereDemande = 0;
+  let minuterie = null;
+  let enCours = null;
+  let derniereSaisie = '';
+
+  // Annule la recherche programmée et celle en cours, devenues inutiles.
+  function abandonner() {
+    clearTimeout(minuterie);
+    minuterie = null;
+    if (enCours) enCours.abort();
+    enCours = null;
+  }
 
   async function chercher(texte) {
-    const numero = ++derniereDemande;
+    const controleur = new AbortController();
+    enCours = controleur;
     try {
-      const resultats = await rechercherBoutiques(texte);
-      // Une réponse plus ancienne ne doit pas écraser la dernière saisie.
-      if (numero === derniereDemande) afficher(resultats, texte);
+      const resultats = await rechercherBoutiques(texte, { signal: controleur.signal });
+      // Seule la réponse à la dernière saisie est affichée.
+      if (controleur === enCours && texte === derniereSaisie) afficher(resultats, texte);
     } catch (erreur) {
-      if (numero === derniereDemande) signalerErreur(erreur);
+      if (erreur?.name === 'AbortError') return;
+      if (controleur === enCours && texte === derniereSaisie) signalerErreur(erreur);
+    } finally {
+      if (controleur === enCours) enCours = null;
     }
   }
 
   champ.addEventListener('input', () => {
     const texte = champ.value.trim();
+    derniereSaisie = texte;
+    abandonner();
     if (!texte) {
-      derniereDemande++;
       afficher(null, '');
       return;
     }
-    chercher(texte);
+    minuterie = setTimeout(() => chercher(texte), PAUSE_MS);
   });
 }

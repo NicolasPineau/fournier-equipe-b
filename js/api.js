@@ -12,7 +12,7 @@ export class ErreurApi extends Error {
   }
 }
 
-async function requete(chemin, { methode = 'GET', corps } = {}) {
+async function requete(chemin, { methode = 'GET', corps, signal } = {}) {
   const entetes = { Accept: 'application/json' };
   if (corps !== undefined) entetes['Content-Type'] = 'application/json';
 
@@ -22,8 +22,11 @@ async function requete(chemin, { methode = 'GET', corps } = {}) {
       method: methode,
       headers: entetes,
       body: corps === undefined ? undefined : JSON.stringify(corps),
+      signal,
     });
-  } catch {
+  } catch (erreur) {
+    // Requête annulée volontairement : on laisse l'appelant le savoir.
+    if (erreur?.name === 'AbortError') throw erreur;
     throw new ErreurApi(0, 'reseau', 'Impossible de joindre le service. Vérifiez votre connexion et réessayez.');
   }
 
@@ -63,8 +66,9 @@ export function boutique(id) {
   return requete(`/boutiques/${enc(id)}`);
 }
 
-export async function rechercherBoutiques(texte) {
-  return (await requete(`/search?q=${enc(texte)}`)).resultats;
+/** `signal` permet d'annuler une recherche devenue inutile. */
+export async function rechercherBoutiques(texte, { signal } = {}) {
+  return (await requete(`/search?q=${enc(texte)}`, { signal })).resultats;
 }
 
 // --- Produits ------------------------------------------------------------
