@@ -13,8 +13,9 @@ export const PAUSE_MS = 300;
  * `afficher(resultats, texte)` est appelé avec la liste des boutiques
  * trouvées, ou avec `null` quand il n'y a rien à chercher.
  * `signalerErreur(erreur)` est appelé si la recherche échoue.
+ * `signalerRecherche(texte)` est appelé à chaque recherche effectivement lancée.
  */
-export function brancherRecherche(champ, { afficher, signalerErreur = () => {} }) {
+export function brancherRecherche(champ, { afficher, signalerErreur = () => {}, signalerRecherche = () => {} }) {
   let minuterie = null;
   let enCours = null;
 
@@ -45,6 +46,9 @@ export function brancherRecherche(champ, { afficher, signalerErreur = () => {} }
       afficher(null, texte);
       return;
     }
-    minuterie = setTimeout(() => chercher(texte), PAUSE_MS);
+    minuterie = setTimeout(() => {
+      signalerRecherche(texte);
+      chercher(texte);
+    }, PAUSE_MS);
   });
 }
