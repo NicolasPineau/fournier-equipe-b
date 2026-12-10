@@ -4,6 +4,19 @@ import { lire, ecrire, effacer } from './stockage.js';
 
 const DUREE_MS = 24 * 3_600_000;
 export const QUANTITE_MAX = 20;
+// Capacité de l'atelier : bûches par boutique et par jour, tous parfums confondus.
+export const BUCHES_MAX = 40;
+
+export const estBuche = (l) => (l.produit ?? l.id ?? '').startsWith('buche-');
+
+export function nombreBuches(p = panier()) {
+  return p.lignes.filter(estBuche).reduce((n, l) => n + l.quantite, 0);
+}
+
+/** Vrai si tous les articles du panier sont des produits de fêtes. */
+export function seulementFetes(p = panier()) {
+  return p.lignes.length > 0 && p.lignes.every((l) => l.categorie === 'fetes');
+}
 
 function vide() {
   return { boutique: null, lignes: [], maj: Date.now() };

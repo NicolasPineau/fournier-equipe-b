@@ -5,6 +5,7 @@ import { echapper, prix, parametre, CATEGORIES } from '../format.js';
 import { boutiqueCourante } from '../boutique-courante.js';
 import { blocAllergenes } from '../allergenes.js';
 import { photoProduit } from '../carte-produit.js';
+import { definirDescription, donneesStructurees, schemaProduit } from '../seo.js';
 
 installerCadre('carte');
 
@@ -22,6 +23,8 @@ if (parametre('boutique')) {
 
 function afficher(p) {
   document.title = `${p.nom} — Maison Fournier`;
+  definirDescription(`${p.nom} (${prix(p.prix)}) : ${p.description} À commander en ligne et à retirer dans votre boutique Maison Fournier.`);
+  donneesStructurees(schemaProduit(p, window.location.href, new URL(photoProduit(p), window.location.href).href));
   fiche.innerHTML = `
     <div class="fiche">
       <div class="fiche-media">
