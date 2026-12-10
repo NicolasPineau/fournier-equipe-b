@@ -6,7 +6,7 @@
 
 export const API_BASE = 'https://maison-fournier-api.ni-pineau.workers.dev';
 
-export const EQUIPE = 'a';
+export const EQUIPE = 'b';
 
 export const ENV = /\/recette\//.test(window.location.pathname) ? 'recette' : 'prod';
 
